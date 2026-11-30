@@ -8415,11 +8415,18 @@
       "23126112780809",
       "321261127673009"
     ],
-    "status": "open",
+    "status": "exited_1159",
     "entry_timestamp": "2026-11-27T15:20:00.019290+05:30",
     "product": "CNC",
     "return_pct": 7.38,
-    "return_bucket": "5-10"
+    "return_bucket": "5-10",
+    "target_order_id": "34126113013509",
+    "target_price": 31.13,
+    "exit_price_1159": 26.08,
+    "exit_order_id_1159": "321261130238909",
+    "exit_timestamp_1159": "2026-11-30T10:18:03.030423+05:30",
+    "realized_return_pct": -1.9807,
+    "realized_pnl": -1550.96
   },
   {
     "broker": "dhan",
@@ -8448,11 +8455,18 @@
       "23126112781709",
       "221261127660409"
     ],
-    "status": "open",
+    "status": "exited_1159",
     "entry_timestamp": "2026-11-27T15:20:01.230457+05:30",
     "product": "MTF",
     "return_pct": 6.78,
-    "return_bucket": "5-10"
+    "return_bucket": "5-10",
+    "target_order_id": "32126113039309",
+    "target_price": 153.21,
+    "exit_price_1159": 129.13,
+    "exit_order_id_1159": "221261130243609",
+    "exit_timestamp_1159": "2026-11-30T10:18:04.123197+05:30",
+    "realized_return_pct": -1.3877,
+    "realized_pnl": -2180.52
   },
   {
     "broker": "dhan",
@@ -8476,11 +8490,18 @@
       "221261127659109",
       "321261127673509"
     ],
-    "status": "open",
+    "status": "exited_916",
     "entry_timestamp": "2026-11-27T15:20:02.341231+05:30",
     "product": "MTF",
     "return_pct": 11.59,
-    "return_bucket": "10-15"
+    "return_bucket": "10-15",
+    "target_order_id": "23126113012409",
+    "target_price": 91.14,
+    "exit_price_916": 78.07,
+    "exit_order_id_916": "23126113015909",
+    "exit_timestamp_916": "2026-11-30T09:18:02.999408+05:30",
+    "realized_return_pct": 0.2268,
+    "realized_pnl": 357.82
   },
   {
     "broker": "dhan",
@@ -8502,11 +8523,18 @@
       "221261127658709",
       "321261127672609"
     ],
-    "status": "open",
+    "status": "exited_916",
     "entry_timestamp": "2026-11-27T15:20:03.219897+05:30",
     "product": "MTF",
     "return_pct": 9.03,
-    "return_bucket": "5-10"
+    "return_bucket": "5-10",
+    "target_order_id": "32126113040909",
+    "target_price": 37.52,
+    "exit_price_916": 32.4,
+    "exit_order_id_916": "32126113053409",
+    "exit_timestamp_916": "2026-11-30T09:16:02.922525+05:30",
+    "realized_return_pct": 1.0388,
+    "realized_pnl": 1625.53
   },
   {
     "broker": "dhan",
@@ -8528,11 +8556,18 @@
       "221261127658409",
       "34126112776809"
     ],
-    "status": "open",
+    "status": "exited_1159",
     "entry_timestamp": "2026-11-27T15:20:06.228595+05:30",
     "product": "MTF",
     "return_pct": 8.78,
-    "return_bucket": "5-10"
+    "return_bucket": "5-10",
+    "target_order_id": "34126113013409",
+    "target_price": 30.44,
+    "exit_price_1159": 25.28,
+    "exit_order_id_1159": "23126113036709",
+    "exit_timestamp_1159": "2026-11-30T10:18:04.819749+05:30",
+    "realized_return_pct": -2.847,
+    "realized_pnl": -4467.02
   },
   {
     "broker": "dhan",
@@ -8556,11 +8591,18 @@
       "34126112777109",
       "221261127659409"
     ],
-    "status": "open",
+    "status": "exited_1159",
     "entry_timestamp": "2026-11-27T15:20:06.978035+05:30",
     "product": "MTF",
     "return_pct": 13.24,
-    "return_bucket": "10-15"
+    "return_bucket": "10-15",
+    "target_order_id": "23126113012509",
+    "target_price": 298.96,
+    "exit_price_1159": 243.18,
+    "exit_order_id_1159": "221261130396609",
+    "exit_timestamp_1159": "2026-11-30T11:59:02.805883+05:30",
+    "realized_return_pct": -4.831,
+    "realized_pnl": -7591.81
   },
   {
     "broker": "dhan",
@@ -8587,10 +8629,103 @@
       "221261127659909",
       "221261127660109"
     ],
-    "status": "open",
+    "status": "exited_916",
     "entry_timestamp": "2026-11-27T15:20:07.675082+05:30",
     "product": "MTF",
     "return_pct": 7.44,
+    "return_bucket": "5-10",
+    "target_order_id": "23126113012309",
+    "target_price": 762.9,
+    "exit_price_916": 651.88,
+    "exit_order_id_916": "23126113013409",
+    "exit_timestamp_916": "2026-11-30T09:16:03.963291+05:30",
+    "realized_return_pct": -0.0271,
+    "realized_pnl": -42.51
+  },
+  {
+    "broker": "dhan",
+    "symbol": "FCL",
+    "entry_date": "2026-11-30",
+    "reference_price": 47.92,
+    "shares_intended": 4590,
+    "actual_fill_price": 48.0886,
+    "actual_fill_quantity": 4590,
+    "entry_order_id": [
+      "221261130637109",
+      "231261130117709",
+      "321261130631109",
+      "231261130117809",
+      "221261130638009",
+      "321261130632009",
+      "321261130632509",
+      "221261130639409",
+      "341261130109709",
+      "341261130110109"
+    ],
+    "status": "open",
+    "entry_timestamp": "2026-11-30T15:20:15.056286+05:30",
+    "product": "MTF",
+    "return_pct": 12.92,
+    "return_bucket": "10-15"
+  },
+  {
+    "broker": "dhan",
+    "symbol": "NSIL",
+    "entry_date": "2026-11-30",
+    "reference_price": 5180.0,
+    "shares_intended": 21,
+    "actual_fill_price": 5187.1167,
+    "actual_fill_quantity": 18,
+    "entry_order_id": [
+      "231261130117409",
+      "231261130117609",
+      "321261130631209",
+      "231261130117909",
+      "221261130638109",
+      "321261130631909",
+      "341261130110009",
+      "321261130634009",
+      "221261130640609",
+      "221261130640909",
+      "321261130635309",
+      "231261130119009",
+      "321261130636809"
+    ],
+    "status": "open",
+    "entry_timestamp": "2026-11-30T15:20:16.843891+05:30",
+    "product": "CNC",
+    "return_pct": 9.85,
     "return_bucket": "5-10"
+  },
+  {
+    "broker": "dhan",
+    "symbol": "PILANIINVS",
+    "entry_date": "2026-11-30",
+    "reference_price": 4366.7,
+    "shares_intended": 25,
+    "actual_fill_price": 4374.684,
+    "actual_fill_quantity": 25,
+    "entry_order_id": [
+      "341261130108809",
+      "321261130630509",
+      "221261130637609",
+      "231261130118009",
+      "341261130109409",
+      "321261130632409",
+      "321261130632909",
+      "321261130633109",
+      "321261130633609",
+      "321261130634109",
+      "221261130640709",
+      "231261130118509",
+      "231261130118909",
+      "341261130110709",
+      "221261130641809"
+    ],
+    "status": "open",
+    "entry_timestamp": "2026-11-30T15:20:17.506844+05:30",
+    "product": "CNC",
+    "return_pct": 12.76,
+    "return_bucket": "10-15"
   }
 ]
