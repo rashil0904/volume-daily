@@ -45,7 +45,7 @@ DHAN_POSITIONS_SHORT_PATH = RESULTS_DIR / "positions_dhan_short.json"
 PNL_START_DATE = "2026-08-19"
 
 # Capital was reduced ₹15L -> ₹12L effective 2026-10-01, then ₹12L -> ₹11L
-# effective 2026-11-01 (see matching TOTAL_CAPITAL changes in
+# effective 2026-11-01, then ₹11L -> ₹10L effective 2026-12-01 (see matching TOTAL_CAPITAL changes in
 # pipeline/main.py / pipeline/notify.py / dhan/run_trades.py). This used to
 # mean THREE separate workbooks (one frozen per era) rather than one, since
 # mixing every era's trades under a single Base Capital figure would make
@@ -62,7 +62,8 @@ PNL_START_DATE = "2026-08-19"
 # per era, each against its own correct base.
 BASE_CAPITAL_LEGACY  = 1_500_000   # ₹15L, 2026-08-19 through 2026-09-30
 BASE_CAPITAL_OCT2026 = 1_200_000   # ₹12L, 2026-10-01 through 2026-10-31
-BASE_CAPITAL_CURRENT = 1_100_000   # ₹11L, 2026-11-01 onward
+BASE_CAPITAL_NOV2026 = 1_100_000   # ₹11L, 2026-11-01 through 2026-11-30
+BASE_CAPITAL_CURRENT = 1_000_000   # ₹10L, 2026-12-01 onward
 
 # (label, start_date, end_date-or-None, base_capital) -- end_date=None means
 # open-ended (the live era). Used only by the "By Capital Era" table; every
@@ -71,7 +72,8 @@ BASE_CAPITAL_CURRENT = 1_100_000   # ₹11L, 2026-11-01 onward
 CAPITAL_ERAS = [
     ("₹15L  (Aug 19 – Sep 30)", "2026-08-19", "2026-09-30", BASE_CAPITAL_LEGACY),
     ("₹12L  (Oct 1 – Oct 31)",  "2026-10-01", "2026-10-31", BASE_CAPITAL_OCT2026),
-    ("₹11L  (Nov 1 – onward)",  "2026-11-01", None,          BASE_CAPITAL_CURRENT),
+    ("₹11L  (Nov 1 – Nov 30)",  "2026-11-01", "2026-11-30", BASE_CAPITAL_NOV2026),
+    ("₹10L  (Dec 1 – onward)",  "2026-12-01", None,          BASE_CAPITAL_CURRENT),
 ]
 
 # ── Number formats ──────────────────────────────────────────────────────────

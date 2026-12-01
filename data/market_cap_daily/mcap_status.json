@@ -1,8 +1,8 @@
 {
-  "date": "2026-11-30",
+  "date": "2026-12-01",
   "status": "fresh",
-  "file": "/root/volume-daily/data/market_cap_daily/market_cap_2026-11-30.csv",
-  "rows": 522,
+  "file": "/root/volume-daily/data/market_cap_daily/market_cap_2026-12-01.csv",
+  "rows": 519,
   "fallback_date": null,
-  "message": "Already fetched today (522 rows) \u2014 skipping."
+  "message": "Already fetched today (519 rows) \u2014 skipping."
 }
