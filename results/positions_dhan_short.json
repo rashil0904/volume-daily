@@ -2891,5 +2891,29 @@
     "exit_timestamp_239": "2026-11-26T14:57:02.587718+05:30",
     "realized_return_pct": -3.5039,
     "realized_pnl": -10102.95
+  },
+  {
+    "broker": "dhan",
+    "symbol": "DHANBANK",
+    "direction": "short",
+    "product": "INTRADAY",
+    "source_exit_stage": "916",
+    "return_bucket": "10-15",
+    "entry_date": "2026-12-02",
+    "entry_price": 45.27,
+    "quantity": 3304,
+    "entry_order_id": "22126120275409",
+    "cover_target_order_id": "34126120217209",
+    "cover_target_price": 43.01,
+    "stop_order_id": "32126120275709",
+    "stop_trigger_price": 51.86,
+    "stop_limit_price": 52.12,
+    "status": "short_closed",
+    "entry_timestamp": "2026-12-02T09:18:05.582673+05:30",
+    "exit_price_239": 43.01,
+    "exit_order_id_239": "34126120217209",
+    "exit_timestamp_239": "2026-12-02T14:57:01.784755+05:30",
+    "realized_return_pct": 4.9923,
+    "realized_pnl": 7467.04
   }
 ]
