@@ -80,7 +80,7 @@ def _count_signals(trade_list_path: Path) -> int:
         return sum(1 for _ in csv.DictReader(f))
 
 
-_TOTAL_CAPITAL = 1_100_000  # reduced from ₹12L, effective 2026-11-01
+_TOTAL_CAPITAL = 1_000_000  # reduced from ₹11L, effective 2026-12-01
 
 
 def _text_trade_table(path: Path) -> str:

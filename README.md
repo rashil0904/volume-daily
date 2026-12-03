@@ -110,7 +110,7 @@ signal time and later becomes the position's **return bucket** at exit time — 
 **Current live capital: ₹11,00,000**, effective 2026-11-01 (`TOTAL_CAPITAL` in
 `dhan/run_trades.py`, `pipeline/main.py`, `pipeline/notify.py` — all three must stay in
 sync). History: ₹5L (initial MTF test) → ₹14L → ₹14.5L → ₹15L (2026-08) → ₹12L
-(2026-10-01) → **₹11L (2026-11-01)**.
+(2026-10-01) → ₹11L (2026-11-01) → **₹10L (2026-12-01)**.
 
 **Two separate, independent allocations exist — don't confuse them:**
 
@@ -419,7 +419,7 @@ Sheet (true in-place overwrite, same file ID/link). Eight sheets: Total PnL (das
 Trade Log, Day Wise PnL, Position Type Stats, Bucket Stats, Company Stats, Charges, Monthly
 & Weekly PnL.
 
-Capital changed 3× across this history (₹15L → ₹12L → ₹11L), so only the Total PnL sheet is
+Capital changed 4× across this history (₹15L → ₹12L → ₹11L → ₹10L), so only the Total PnL sheet is
 capital-era-sensitive (its %-of-capital KPIs). All-time headline cards there show only
 ₹/count metrics (honest at any capital level); a separate **"By Capital Era"** table breaks
 out Net P&L %/Gross P&L % per era, each against its own correct Base Capital. Every cell is

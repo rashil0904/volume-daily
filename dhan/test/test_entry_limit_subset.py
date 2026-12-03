@@ -760,6 +760,99 @@ check("no silent over-buying to compensate for an undercounted credit -- "
       "total real quantity placed at the broker equals the recorded 100, not more",
       total_real_qty_placed15["n"] == 100, str(total_real_qty_placed15["n"]))
 
+# ═════════════════════════════════════════════════════════════════════════════
+print("\nScenario 16 -- cancel acknowledged but the order keeps filling past "
+      "_cancel_then_confirm's whole retry budget (AONESTEELS, 2026-12-02)\n")
+# ═════════════════════════════════════════════════════════════════════════════
+# Live incident: a 38-share tranche read PART_TRADED 12/38, the cancel was
+# acknowledged, and every status re-check inside the ~1.2s retry budget still
+# read PART_TRADED (20, 20, 20, 28) -- the order only finished at 38/38 about
+# 4s later. Scenario 15's fix retries until TERMINAL, but gives up after 3
+# retries and returned that non-terminal snapshot; the loop credited 28,
+# cleared the order id, and never saw the last 10 shares -- then bought 10
+# extra elsewhere to reach its target (broker held 395 vs 385 recorded).
+# Fix: a non-terminal order is parked as "pending", its unfilled quantity is
+# held out of st.remaining (no over-buying meanwhile), and it is re-checked
+# on later ticks / before the cutoff sweep / before saving, so the late fill
+# is credited. Discriminating signal: total REAL quantity placed must equal
+# the recorded quantity (old code: recorded 100, placed 102).
+
+TD16 = date(2026, 9, 24)
+tmp16 = fresh_tmp_root()
+write_trade_list(tmp16 / "trades", TD16, ["LATEFILL"])
+store16 = FakeStore()
+
+order_qty16: dict[str, tuple[int, float]] = {}
+calls16: dict[str, int] = {}
+counter16 = {"n": 0}
+placed16 = {"n": 0}
+
+
+def fake_buy16(symbol, exch, qty, order_type=None, price=None, product=None,
+               dry_run=False, **kw):
+    counter16["n"] += 1
+    oid = f"ORD{counter16['n']}"
+    order_qty16[oid] = (qty, price or 100.0)
+    placed16["n"] += qty
+    return oid
+
+
+def fake_order_status16(oid):
+    calls16[oid] = calls16.get(oid, 0) + 1
+    qty, price = order_qty16[oid]
+    if oid == "ORD1":
+        # call 1 = main-loop snapshot; calls 2-5 = _cancel_then_confirm's
+        # initial re-check + its 3 retries -- ALL still non-terminal and
+        # rising. Only a later, separate check sees the real final fill.
+        partial = {1: 4, 2: 6, 3: 6, 4: 6, 5: 8}
+        if calls16[oid] in partial:
+            return {"orderStatus": "PART_TRADED", "filledQty": partial[calls16[oid]],
+                    "averageTradedPrice": price}
+        return {"orderStatus": "TRADED", "filledQty": qty, "averageTradedPrice": price}
+    return {"orderStatus": "TRADED", "filledQty": qty, "averageTradedPrice": price}
+
+
+quote16 = {"n": 0}
+
+
+def fake_quote_batch16(syms):
+    quote16["n"] += 1
+    bid = 100.0 if quote16["n"] == 1 else 101.0
+    return {s: {"best_bid": bid, "last_price": bid, "upper_circuit": None} for s in syms}
+
+
+fakes16 = entry_limit_fakes()
+fakes16["buy"] = fake_buy16
+fakes16["_dhan_order_status"] = fake_order_status16
+fakes16["_dhan_cancel_order"] = lambda oid: None   # cancel is ACKNOWLEDGED, no error
+fakes16["_get_quote_batch"] = fake_quote_batch16
+
+patches16 = [
+    patch.object(rt, "_RESULTS_DIR", tmp16),
+    patch.object(rt, "_LOG_DIR", tmp16 / "trades"),
+    patch.object(rt, "_load_long_pos", store16.load),
+    patch.object(rt, "_save_long_pos", store16.save),
+    patch.object(rt.time, "sleep", lambda s: None),
+    patch.object(rt, "_sync_pnl_workbook", lambda: None),
+    patch.object(rt.notify, "send_entry", MagicMock()),
+    patch.object(rt.notify, "send_entry_failed", MagicMock()),
+    patch.object(rt, "_now_hhmm", lambda: 1517),
+] + [patch.object(rt, name, fn) for name, fn in fakes16.items()]
+
+with ExitStack() as stack16:
+    for p_ in patches16:
+        stack16.enter_context(p_)
+    rt.run_entry_limit(trade_date=TD16, dry_run=False, capital=40_000.0, symbols=["LATEFILL"])
+
+check("ORD1 was checked past the whole cancel-confirm retry budget (>=6 status calls)",
+      calls16.get("ORD1", 0) >= 6, str(calls16.get("ORD1")))
+check("LATEFILL recorded with the FULL 100 shares",
+      len(store16.positions) == 1 and store16.positions[0]["actual_fill_quantity"] == 100,
+      str(store16.positions))
+check("no over-buying: total REAL quantity placed equals the recorded 100 "
+      "(old behaviour placed 102 for a recorded 100)",
+      placed16["n"] == 100, str(placed16["n"]))
+
 
 print()
 if failures:

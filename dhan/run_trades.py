@@ -69,7 +69,7 @@ _POS_FILE_LONG    = _RESULTS_DIR / "positions_dhan_long.json"
 _POS_FILE_SHORT   = _RESULTS_DIR / "positions_dhan_short.json"
 _PENDING_SHORT_FILE = _RESULTS_DIR / "pending_short_verifications.json"
 _LOG_DIR      = _RESULTS_DIR / "trades"
-TOTAL_CAPITAL = 1_100_000  # reduced from ₹12L, effective 2026-11-01
+TOTAL_CAPITAL = 1_000_000  # reduced from ₹11L, effective 2026-12-01
 
 # ── Batched-concurrent execution for check_exit_916 / force_exit_1159 /
 # _open_short / square_off_239 ──────────────────────────────────────────────
@@ -1899,7 +1899,7 @@ def _sync_pnl_workbook() -> None:
     ONE workbook (volume-daily-btst-pnl.xlsx), not three -- consolidated
     2026-11-02 at user request. Used to be three separate frozen-per-era
     files (capital was reduced ₹15L -> ₹12L effective 2026-10-01, then
-    ₹12L -> ₹11L effective 2026-11-01, and mixing eras under one Base
+    ₹12L -> ₹11L effective 2026-11-01, then ₹11L -> ₹10L effective 2026-12-01, and mixing eras under one Base
     Capital figure would've made Net P&L %/Gross P&L % misleading), but
     every sheet except Total PnL's %-of-capital cards never actually
     depended on Base Capital -- see build_pnl_simple.py's CAPITAL_ERAS and
@@ -3885,7 +3885,7 @@ class _LimitSymState:
         "symbol", "initial_desired", "tranche_size", "product", "ref",
         "capital_base", "return_pct", "return_bucket", "filled_total", "vwap_num",
         "active_oid", "active_oid_qty", "active_oid_credited", "active_bid",
-        "entry_order_ids", "done",
+        "entry_order_ids", "done", "pending",
     )
 
     def __init__(self, symbol: str, initial_desired: int, product: str,
@@ -3908,10 +3908,18 @@ class _LimitSymState:
         self.active_bid          = 0.0
         self.entry_order_ids: list[str] = []
         self.done                = False
+        # oid -> [qty_placed, credited]: orders we cancelled but never saw
+        # reach a terminal status -- see run_entry_limit's _settle_cancelled.
+        self.pending: dict[str, list[int]] = {}
+
+    @property
+    def in_flight(self) -> int:
+        """Shares of unconfirmed-cancel orders that might still fill."""
+        return sum(max(0, q - c) for q, c in self.pending.values())
 
     @property
     def remaining(self) -> int:
-        return max(0, self.initial_desired - self.filled_total)
+        return max(0, self.initial_desired - self.filled_total - self.in_flight)
 
     @property
     def avg_fill_price(self) -> float:
@@ -4207,6 +4215,71 @@ def run_entry_limit(
         st.active_oid_credited = 0
         st.active_bid          = 0.0
 
+    _TERMINAL_STATUSES = ("TRADED", "REJECTED", "CANCELLED", "EXPIRED")
+
+    def _settle_cancelled(st: _LimitSymState, o: dict | None) -> None:
+        """Credit what a cancel+re-check showed, then drop the active order --
+        but ONLY if that status was terminal. Confirmed live 2026-12-02
+        (AONESTEELS, 10 of 395 shares lost): Dhan acknowledged the cancel,
+        yet the order kept filling for ~4s more (12 -> 20 -> 28 -> 38 of 38,
+        last fill 15:17:36) and never read terminal within
+        _cancel_then_confirm's ~1.2s retry budget. Clearing it anyway
+        discarded the order id forever, so the last 10 shares were never
+        credited and the loop bought 10 extra elsewhere to catch up. A
+        non-terminal order is instead parked in st.pending: its unfilled
+        quantity is subtracted from st.remaining (so nothing is over-bought
+        meanwhile) and _resolve_pending credits the rest once it settles."""
+        if o:
+            _credit_status(st, o)
+        ost = ((o or {}).get("orderStatus") or "").upper()
+        oid = st.active_oid
+        if oid and not dry_run and ost not in _TERMINAL_STATUSES:
+            st.pending[oid] = [st.active_oid_qty, st.active_oid_credited]
+            print(f"[dhan]   !! {st.symbol}: cancel of {oid} not confirmed "
+                  f"(status={ost or 'unknown'}, credited {st.active_oid_credited}/"
+                  f"{st.active_oid_qty}) -- keeping it in flight, will re-check.")
+        _clear_active(st)
+
+    def _resolve_pending(st: _LimitSymState) -> None:
+        """Re-check every parked order once; credit new fills; forget it once
+        its status is terminal."""
+        for oid in list(st.pending):
+            qty, credited = st.pending[oid]
+            try:
+                o = _dhan_order_status(oid)
+            except Exception as exc:
+                print(f"[dhan]   {st.symbol}: pending {oid} status check failed: {exc}")
+                continue
+            if not o:
+                continue
+            filled = int(o.get("filledQty") or 0)
+            new    = max(0, filled - credited)
+            if new > 0:
+                price = float(o.get("averageTradedPrice") or st.ref)
+                st.vwap_num     += price * new
+                st.filled_total += new
+                st.pending[oid][1] = credited + new
+            if (o.get("orderStatus") or "").upper() in _TERMINAL_STATUSES:
+                del st.pending[oid]
+                print(f"[dhan]   {st.symbol}: pending {oid} settled "
+                      f"({o.get('orderStatus')}, total filled {filled}/{qty}"
+                      f"{'; +' + str(new) + ' late' if new else ''}).")
+
+    def _settle_all_pending(label: str, tries: int, delay: float) -> None:
+        """Bounded wait for every parked order to reach a terminal status."""
+        for attempt in range(tries):
+            waiting = [st for st in states.values() if st.pending]
+            if not waiting:
+                return
+            for st in waiting:
+                _resolve_pending(st)
+            if any(st.pending for st in states.values()) and attempt < tries - 1:
+                time.sleep(delay)
+        for st in states.values():
+            for oid in st.pending:
+                print(f"[dhan]   !! {st.symbol}: {oid} STILL not terminal after "
+                      f"{label} -- recorded quantity may be short; CHECK DHAN MANUALLY.")
+
     _MTF_INELIGIBLE_REASONS = ("mtf product is not allow", "buy back is not allowed")
 
     # ── Coordinator loop ──────────────────────────────────────────────────────
@@ -4243,10 +4316,11 @@ def run_entry_limit(
                     _wait_futures(futs.keys())
                     for fut in futs:
                         sym, o = fut.result()
-                        st = states[sym]
-                        if o:
-                            _credit_status(st, o)
-                        _clear_active(st)
+                        _settle_cancelled(states[sym], o)
+
+            # Let any unconfirmed cancel settle BEFORE sizing the sweep, so a
+            # late fill isn't bought a second time as a MARKET order.
+            _settle_all_pending("cutoff wait", tries=8, delay=0.5)
 
             # Wave 2: MARKET sweep for any remaining qty
             def _market_sweep_one(sym: str) -> dict:
@@ -4330,13 +4404,16 @@ def run_entry_limit(
             st = states[sym]
             o  = status_map.get(sym)
 
+            if st.pending:
+                _resolve_pending(st)
+
             if o is not None:
                 ost = (o.get("orderStatus") or "").upper()
                 _credit_status(st, o)
 
                 if ost == "TRADED":
                     _clear_active(st)
-                    if st.remaining <= 0:
+                    if st.remaining <= 0 and not st.pending:
                         st.done = True
                         print(f"[dhan]   {sym}: fully filled "
                               f"({st.filled_total}× @ VWAP ₹{st.avg_fill_price:,.2f})")
@@ -4362,7 +4439,8 @@ def run_entry_limit(
             if st.done:
                 continue
             if st.remaining <= 0:
-                st.done = True
+                if not st.pending:
+                    st.done = True
                 continue
 
             # Determine target bid from live quote
@@ -4405,9 +4483,7 @@ def run_entry_limit(
                 for fut in futs:
                     sym, o = fut.result()
                     st = states[sym]
-                    if o:
-                        _credit_status(st, o)
-                    _clear_active(st)
+                    _settle_cancelled(st, o)
                     # Re-queue for fresh placement if still has qty left
                     if st.remaining > 0 and not st.done:
                         to_place_fresh.append(sym)
@@ -4466,6 +4542,10 @@ def run_entry_limit(
         sleep_s = max(0.0, LIMIT_ENTRY_RECAL_SECS - elapsed)
         if sleep_s > 0.1:
             time.sleep(sleep_s)
+
+    # Last bounded wait for any order whose cancel was never confirmed, so the
+    # saved quantity matches what the broker really filled.
+    _settle_all_pending("final settle", tries=15, delay=1.0)
 
     # ── Write position records ────────────────────────────────────────────────
     # Re-load positions fresh so any concurrent write (unlikely but safe) is
