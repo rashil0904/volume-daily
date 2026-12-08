@@ -2915,5 +2915,29 @@
     "exit_timestamp_239": "2026-12-02T14:57:01.784755+05:30",
     "realized_return_pct": 4.9923,
     "realized_pnl": 7467.04
+  },
+  {
+    "broker": "dhan",
+    "symbol": "APCOTEXIND",
+    "direction": "short",
+    "product": "INTRADAY",
+    "source_exit_stage": "916",
+    "return_bucket": "5-10",
+    "entry_date": "2026-12-08",
+    "entry_price": 546.54,
+    "quantity": 105,
+    "entry_order_id": "22126120863909",
+    "cover_target_order_id": "23126120814609",
+    "cover_target_price": 519.2,
+    "stop_order_id": "34126120814709",
+    "stop_trigger_price": 623.55,
+    "stop_limit_price": 626.7,
+    "status": "short_closed",
+    "entry_timestamp": "2026-12-08T09:16:51.665098+05:30",
+    "exit_price_239": 542.14,
+    "exit_order_id_239": "34126120892909",
+    "exit_timestamp_239": "2026-12-08T14:29:00.769116+05:30",
+    "realized_return_pct": 0.8051,
+    "realized_pnl": 462.0
   }
 ]
