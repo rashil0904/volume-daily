@@ -9614,13 +9614,21 @@
     "actual_fill_price": 700.0,
     "actual_fill_quantity": 79,
     "entry_order_id": "23126120797709",
-    "status": "open",
+    "status": "exited_reconciled",
     "entry_timestamp": "2026-12-07T15:21:06.441602+05:30",
     "product": "CNC",
     "return_pct": 9.37,
     "return_bucket": "5-10",
     "target_order_id": "22126120839609",
-    "target_price": 819.0
+    "target_price": 819.0,
+    "exit_price_reconciled": 693.5,
+    "exit_order_ids_reconciled": [
+      "331261209252009"
+    ],
+    "exit_timestamp_reconciled": "2026-12-09T11:07:08+05:30",
+    "exit_note": "Auto-reconciled: broker showed fewer shares than our records; real fill recovered from Dhan's /trades API, not guessed. The original exit stage is unknown -- a sell this bot placed filled after our confirmation poll gave up, same as YUKEN/KOTIC/MMWL/SUNCLAY/INDOKEM/SIMPLEXINF before it -- but which cron stage placed it was lost when the timeout discarded the order id.",
+    "realized_return_pct": -0.9286,
+    "realized_pnl": -513.5
   },
   {
     "broker": "dhan",
@@ -9829,11 +9837,18 @@
     "actual_fill_price": 1003.8978,
     "actual_fill_quantity": 45,
     "entry_order_id": "221261209684409",
-    "status": "open",
+    "status": "exited_1159",
     "entry_timestamp": "2026-12-09T15:21:14.765104+05:30",
     "product": "CNC",
     "return_pct": 13.21,
-    "return_bucket": "10-15"
+    "return_bucket": "10-15",
+    "target_order_id": "32126121048209",
+    "target_price": 1174.55,
+    "exit_price_1159": 990.21,
+    "exit_order_id_1159": "321261210437109",
+    "exit_timestamp_1159": "2026-12-10T11:59:35.307077+05:30",
+    "realized_return_pct": -1.3635,
+    "realized_pnl": -615.95
   },
   {
     "broker": "dhan",
@@ -9844,11 +9859,18 @@
     "actual_fill_price": 207.867,
     "actual_fill_quantity": 218,
     "entry_order_id": "321261209691109",
-    "status": "open",
+    "status": "exited_916",
     "entry_timestamp": "2026-12-09T15:21:16.681807+05:30",
     "product": "CNC",
     "return_pct": 6.98,
-    "return_bucket": "5-10"
+    "return_bucket": "5-10",
+    "target_order_id": "22126121050209",
+    "target_price": 243.2,
+    "exit_price_916": 212.85,
+    "exit_order_id_916": "23126121013709",
+    "exit_timestamp_916": "2026-12-10T09:16:34.462348+05:30",
+    "realized_return_pct": 2.3972,
+    "realized_pnl": 1086.29
   },
   {
     "broker": "dhan",
@@ -9859,11 +9881,18 @@
     "actual_fill_price": 656.85,
     "actual_fill_quantity": 69,
     "entry_order_id": "231261209104909",
-    "status": "open",
+    "status": "exited_1159",
     "entry_timestamp": "2026-12-09T15:21:17.386458+05:30",
     "product": "CNC",
     "return_pct": 6.77,
-    "return_bucket": "5-10"
+    "return_bucket": "5-10",
+    "target_order_id": "32126121047609",
+    "target_price": 768.5,
+    "exit_price_1159": 646.16,
+    "exit_order_id_1159": "23126121039609",
+    "exit_timestamp_1159": "2026-12-10T10:18:34.828654+05:30",
+    "realized_return_pct": -1.6275,
+    "realized_pnl": -737.61
   },
   {
     "broker": "dhan",
@@ -9874,11 +9903,18 @@
     "actual_fill_price": 1605.5,
     "actual_fill_quantity": 28,
     "entry_order_id": "221261209684509",
-    "status": "open",
+    "status": "exited_1159",
     "entry_timestamp": "2026-12-09T15:21:18.087296+05:30",
     "product": "CNC",
     "return_pct": 7.03,
-    "return_bucket": "5-10"
+    "return_bucket": "5-10",
+    "target_order_id": "34126121013109",
+    "target_price": 1878.4,
+    "exit_price_1159": 1576.32,
+    "exit_order_id_1159": "34126121037709",
+    "exit_timestamp_1159": "2026-12-10T10:18:35.801694+05:30",
+    "realized_return_pct": -1.8175,
+    "realized_pnl": -817.04
   },
   {
     "broker": "dhan",
@@ -9889,11 +9925,18 @@
     "actual_fill_price": 478.6654,
     "actual_fill_quantity": 94,
     "entry_order_id": "231261209105009",
-    "status": "open",
+    "status": "exited_1159",
     "entry_timestamp": "2026-12-09T15:21:22.648323+05:30",
     "product": "CNC",
     "return_pct": 17.45,
-    "return_bucket": "15-20"
+    "return_bucket": "15-20",
+    "target_order_id": "34126121013009",
+    "target_price": 560.05,
+    "exit_price_1159": 446.68,
+    "exit_order_id_1159": "34126121058509",
+    "exit_timestamp_1159": "2026-12-10T11:41:34.355681+05:30",
+    "realized_return_pct": -6.6822,
+    "realized_pnl": -3006.63
   },
   {
     "broker": "dhan",
@@ -9904,11 +9947,18 @@
     "actual_fill_price": 443.95,
     "actual_fill_quantity": 102,
     "entry_order_id": "34126120998709",
-    "status": "open",
+    "status": "exited_1159",
     "entry_timestamp": "2026-12-09T15:21:23.349206+05:30",
     "product": "CNC",
     "return_pct": 9.12,
-    "return_bucket": "5-10"
+    "return_bucket": "5-10",
+    "target_order_id": "22126121049209",
+    "target_price": 519.4,
+    "exit_price_1159": 441.13,
+    "exit_order_id_1159": "221261210286309",
+    "exit_timestamp_1159": "2026-12-10T10:18:36.417041+05:30",
+    "realized_return_pct": -0.6352,
+    "realized_pnl": -287.64
   },
   {
     "broker": "dhan",
@@ -9919,11 +9969,18 @@
     "actual_fill_price": 272.69,
     "actual_fill_quantity": 165,
     "entry_order_id": "34126120998809",
-    "status": "open",
+    "status": "exited_1159",
     "entry_timestamp": "2026-12-09T15:21:24.147100+05:30",
     "product": "CNC",
     "return_pct": 11.41,
-    "return_bucket": "10-15"
+    "return_bucket": "10-15",
+    "target_order_id": "22126121050109",
+    "target_price": 319.05,
+    "exit_price_1159": 278.0,
+    "exit_order_id_1159": "34126121061609",
+    "exit_timestamp_1159": "2026-12-10T11:59:35.986793+05:30",
+    "realized_return_pct": 1.9473,
+    "realized_pnl": 876.15
   },
   {
     "broker": "dhan",
@@ -9934,10 +9991,17 @@
     "actual_fill_price": 167.2851,
     "actual_fill_quantity": 273,
     "entry_order_id": "221261209684709",
-    "status": "open",
+    "status": "exited_1159",
     "entry_timestamp": "2026-12-09T15:21:24.860878+05:30",
     "product": "CNC",
     "return_pct": 11.08,
-    "return_bucket": "10-15"
+    "return_bucket": "10-15",
+    "target_order_id": "23126121012409",
+    "target_price": 180.43,
+    "exit_price_1159": 180.43,
+    "exit_order_id_1159": "23126121012409",
+    "exit_timestamp_1159": "2026-12-10T11:59:00.027356+05:30",
+    "realized_return_pct": 7.8578,
+    "realized_pnl": 3588.56
   }
 ]
