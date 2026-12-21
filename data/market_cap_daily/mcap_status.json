@@ -1,8 +1,8 @@
 {
-  "date": "2026-12-18",
+  "date": "2026-12-21",
   "status": "fresh",
-  "file": "/root/volume-daily/data/market_cap_daily/market_cap_2026-12-18.csv",
-  "rows": 529,
+  "file": "/root/volume-daily/data/market_cap_daily/market_cap_2026-12-21.csv",
+  "rows": 524,
   "fallback_date": null,
-  "message": "Fetched 529 stocks from Screener.in in 0.9s"
+  "message": "Fetched 524 stocks from Screener.in in 0.9s"
 }
