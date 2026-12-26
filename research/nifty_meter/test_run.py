@@ -201,5 +201,19 @@ check("every later 15-minute check also faults (the gap stays inside 09:15..T-1)
 fetch_10_35 = [t for t, syms in r["fetches"] if len(syms) == 11 and t.strftime("%H:%M") == "10:35"]
 check("... and the later checks do not wait 60 s again (one fetch at 10:35)", len(fetch_10_35) == 1, len(fetch_10_35))
 
+print("\n4. 15-minute status to live_tracking: every 15 minutes, neutral or not, once each")
+r = drive(flat_day())
+live = [m for m in r["sent"] if m[1] == "live_tracking"]
+want = [f"{h:02d}:{mi:02d}" for h in range(10, 16) for mi in (0, 15, 30, 45) if 600 <= h * 60 + mi <= 915]
+check("22 status messages, 10:00 to 15:15, one per 15-minute mark",
+      [m[2].split()[2] for m in live] == want and len(live) == 22, [m[2] for m in live][:3])
+check("they are sent on a neutral day (no STRONG/WEAK, nothing else sent)",
+      len(r["sent"]) == 22 and all("NEUTRAL" in m[2] for m in live), len(r["sent"]))
+check("state remembers them (no repeats on a restart)", r["state"]["status_sent"] == [int(x[:2]) * 60 + int(x[3:]) for x in want])
+r = drive(flat_day(), never={("SBIN", 629)})
+live = [m for m in r["sent"] if m[1] == "live_tracking"]
+check("a faulted 15-minute check sends a short 'status unavailable' line instead",
+      any("10:30" in m[2] and "unavailable" in m[2] for m in live), [m[2] for m in live][:4])
+
 print(f"\n{'ALL PASSED' if not FAILS else str(len(FAILS)) + ' FAILED: ' + ', '.join(FAILS)}")
 sys.exit(1 if FAILS else 0)

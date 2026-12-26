@@ -187,6 +187,64 @@ def format_alert(alert: st.Alert) -> str:
     return "\n".join(lines)
 
 
+def trade_line(T: int, res: st.DayResult) -> str:
+    """Where the paper trade stands as of check T (only what was known by then)."""
+    sig, ex = res.signal, res.exit
+    if sig is not None and sig.minute <= T:
+        if ex is not None and ex.minute < T:
+            return (f"paper trade: {sig.side} from {st.hhmm(sig.minute)} @ {sig.entry:.2f} CLOSED "
+                    f"{st.hhmm(ex.minute)} @ {ex.price:.2f} ({ex.reason}) {res.points:+.2f} pts")
+        return (f"paper trade: {sig.side} from {st.hhmm(sig.minute)} @ {sig.entry:.2f}, stop {sig.stop:.2f}, "
+                f"OPEN")
+    if res.filtered_at is not None and res.filtered_at <= T:
+        return f"paper trade: none today (first signal at {st.hhmm(res.filtered_at)} failed the open filter)"
+    if T > st.LAST_ENTRY_CHECK:
+        return f"paper trade: none (no new entries after {st.hhmm(st.LAST_ENTRY_CHECK)})"
+    return "paper trade: none yet, watching"
+
+
+def format_status(chk: st.Check, res: st.DayResult) -> str:
+    """The 15-minute status: every stat, whether or not STRONG/WEAK fired."""
+    T, p = chk.minute, chk.price
+    near_hi, near_lo = chk.day_high * st.NEAR_HIGH, chk.day_low * st.NEAR_LOW
+    yn = lambda ok: "YES" if ok else "no "
+    pts = lambda v: f"{'n/a':>9}" if v is None else f"{v:>+9.2f}"     # None while the basket range is zero
+    m = chk.meter                       # None while the basket range is still zero (e.g. a flat test day)
+    meter_txt = "n/a" if m is None else f"{m:.1f}%"
+    entry_kind = ("entry check" if T <= st.LAST_ENTRY_CHECK else "information only (after last entry check)")
+    lines = [
+        f"NIFTY METER  {st.hhmm(T)}  STATUS  {chk.label or 'NEUTRAL'}   [{entry_kind}]",
+        f"NIFTY {p:.2f}   from open {p - chk.day_open:+.2f} pts",
+        f"open {chk.day_open:.2f}   day high {chk.day_high:.2f}   day low {chk.day_low:.2f}",
+        f"vs day high {(p / chk.day_high - 1) * 100:+.2f}%   vs day low {(p / chk.day_low - 1) * 100:+.2f}%",
+        f"meter {meter_txt}   basket {chk.B:.4f}   top {chk.top:.4f}   bottom {chk.bottom:.4f}",
+        "",
+        f"LONG  : price >= high*0.999 {yn(p >= near_hi)} | meter >= {st.STRONG_METER} {yn(m is not None and m >= st.STRONG_METER)}"
+        f" | > open+{st.LONG_OPEN_MARGIN} {yn(p > chk.day_open + st.LONG_OPEN_MARGIN)}",
+        f"SHORT : price <= low*1.001  {yn(p <= near_lo)} | meter <= {st.WEAK_METER} {yn(m is not None and m <= st.WEAK_METER)}"
+        f" | < open    {yn(p < chk.day_open)}",
+        trade_line(T, res),
+        "",
+        f"{'stock':<11}{'wt%':>6}{'since 09:15':>13}{'pts 5m':>9}{'pts 15m':>9}",
+    ]
+    for r in sorted(chk.stocks, key=lambda r: -r.weight):
+        lines.append(f"{r.symbol:<11}{r.weight * 100:>6.1f}{r.pct_since_open:>+12.2f}%{pts(r.pts_5m)}{pts(r.pts_15m)}")
+    lines.append(f"{'sum':<11}{'':>6}{'':>13}{pts(sum(r.pts_5m or 0 for r in chk.stocks))}"
+                 f"{pts(sum(r.pts_15m or 0 for r in chk.stocks))}")
+    return "\n".join(lines)
+
+
+def format_status_fault(T: int, chk: st.Check) -> str:
+    return f"NIFTY METER  {st.hhmm(T)}  STATUS unavailable: missing/stale data: {', '.join(chk.fault)}"
+
+
+STATUS_STEP = 15          # minutes between the status messages (live_tracking topic)
+
+
+def status_due(T: int) -> bool:
+    return T % STATUS_STEP == 0
+
+
 def format_entry(sig: st.Signal) -> str:
     return (f"NIFTY METER  PAPER ENTRY  {sig.side}  {st.hhmm(sig.minute)}\n"
             f"entry {sig.entry:.2f}   stop {sig.stop:.2f}   day open {sig.day_open:.2f}\n"
@@ -219,7 +277,7 @@ def state_path(day: date) -> Path:
 
 def load_state(day: date) -> dict:
     p = state_path(day)
-    base = {"date": str(day), "last_check": 0, "faulted": [], "sent": [], "texts": [],
+    base = {"date": str(day), "last_check": 0, "faulted": [], "sent": [], "status_sent": [], "texts": [],
             "declared_gaps": [], "no_data": False, "entry_sent": False, "filtered_sent": False, "exit_sent": False, "logged": False}
     if p.exists():
         try:
@@ -291,6 +349,9 @@ def replay(day: date, write_log: bool) -> int:
     for c in res.checks:
         if c.fault:
             print(f"  {st.hhmm(c.minute)} DATA FAULT: {', '.join(c.fault)}")
+    for c in res.checks:
+        if c.ok and status_due(c.minute):
+            sender.send("live_tracking", format_status(c, res))
     for a in res.alerts:
         sender.send("signals", format_alert(a))
     if res.signal:
@@ -438,6 +499,22 @@ def run_live() -> int:
                         save_state(state)
                         sender.send("signals", format_alert(a))
                         log(f"{st.hhmm(T)} {a.check.label} sent ({a.note})")
+                if status_due(T) and T not in state["status_sent"] and not state["no_data"]:
+                    try:                               # a status problem must never block alerts, entries or exits
+                        if chk is not None and chk.ok:
+                            text = format_status(chk, res)
+                        elif chk is not None:
+                            text = format_status_fault(T, chk)
+                        else:
+                            text = None
+                        if text:
+                            state["status_sent"].append(T)
+                            save_state(state)
+                            sender.send("live_tracking", text)
+                            log(f"{st.hhmm(T)} status sent")
+                    except Exception as exc:           # noqa: BLE001
+                        log(f"{st.hhmm(T)} status failed: {type(exc).__name__}: {exc}")
+                        alert_once(f"15-minute status failed: {type(exc).__name__}: {str(exc)[:120]}")
                 state["last_check"] = T
             if res.signal and not state["entry_sent"]:
                 state["entry_sent"] = True

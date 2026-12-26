@@ -76,6 +76,7 @@ class StockRow:
     weight: float            # fraction
     pct_since_open: float    # % change of the latest close vs the 09:15 close
     pts_5m: float            # contribution to the meter over the last 5 minutes (meter %-points)
+    pts_15m: float | None = None   # same, over the last 15 minutes (shown in the 15-minute status)
 
 
 @dataclass
@@ -278,14 +279,16 @@ def evaluate_day(bars: dict, now_min: int, skip=frozenset()) -> DayResult:
         chk = Check(T, price=price, day_open=day_open, day_high=hi, day_low=lo, B=B,
                     top=top, bottom=bottom, meter=meter, label=label)
         checks.append(chk)
+        for s in STOCKS:                                    # stock table for every healthy check
+            base, now_c = bases[s].c, bars[s][T - 1].c
+            prev5, prev15 = bars[s][T - 6].c, bars[s][T - 16].c    # no gaps in 09:15..T-1, so present
+            chk.stocks.append(StockRow(
+                s, w[s], (now_c / base - 1.0) * 100.0,
+                stock_meter_points(w[s], now_c, prev5, base, top, bottom),
+                stock_meter_points(w[s], now_c, prev15, base, top, bottom)))
         if label is None:
             continue
         chk.filter_ok = open_filter_ok(label, price, day_open)
-        for s in STOCKS:
-            base, now_c, prev_c = bases[s].c, bars[s][T - 1].c, bars[s][T - 6].c
-            chk.stocks.append(StockRow(
-                s, w[s], (now_c / base - 1.0) * 100.0,
-                stock_meter_points(w[s], now_c, prev_c, base, top, bottom)))
 
         # ---- paper-entry decision: first qualifying 15-minute check only ----------------
         decided_before = signal is not None or filtered_at is not None
