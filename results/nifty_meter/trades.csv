@@ -1,0 +1,2 @@
+date,status,side,signal_time,entry,day_open,stop,meter,exit_time,exit_price,exit_reason,points,note
+2026-12-28,CLOSED,LONG,10:45,25334.55,25280.05,25280.05,97.4,12:11,25280.05,stop,-54.50,
