@@ -203,35 +203,69 @@ def trade_line(T: int, res: st.DayResult) -> str:
     return "paper trade: none yet, watching"
 
 
-def format_status(chk: st.Check, res: st.DayResult) -> str:
-    """The 15-minute status: every stat, whether or not STRONG/WEAK fired."""
+def status_parts(chk: st.Check, res: st.DayResult) -> tuple:
+    """(text above the table, the table, text below it). The 15-minute status, in plain words: where NIFTY is, what the meter says, how far each
+    side is from a signal, and which heavyweights moved the meter."""
     T, p = chk.minute, chk.price
-    near_hi, near_lo = chk.day_high * st.NEAR_HIGH, chk.day_low * st.NEAR_LOW
-    yn = lambda ok: "YES" if ok else "no "
-    pts = lambda v: f"{'n/a':>9}" if v is None else f"{v:>+9.2f}"     # None while the basket range is zero
     m = chk.meter                       # None while the basket range is still zero (e.g. a flat test day)
-    meter_txt = "n/a" if m is None else f"{m:.1f}%"
-    entry_kind = ("entry check" if T <= st.LAST_ENTRY_CHECK else "information only (after last entry check)")
-    lines = [
-        f"NIFTY METER  {st.hhmm(T)}  STATUS  {chk.label or 'NEUTRAL'}   [{entry_kind}]",
-        f"NIFTY {p:.2f}   from open {p - chk.day_open:+.2f} pts",
-        f"open {chk.day_open:.2f}   day high {chk.day_high:.2f}   day low {chk.day_low:.2f}",
-        f"vs day high {(p / chk.day_high - 1) * 100:+.2f}%   vs day low {(p / chk.day_low - 1) * 100:+.2f}%",
-        f"meter {meter_txt}   basket {chk.B:.4f}   top {chk.top:.4f}   bottom {chk.bottom:.4f}",
-        "",
-        f"LONG  : price >= high*0.999 {yn(p >= near_hi)} | meter >= {st.STRONG_METER} {yn(m is not None and m >= st.STRONG_METER)}"
-        f" | > open+{st.LONG_OPEN_MARGIN} {yn(p > chk.day_open + st.LONG_OPEN_MARGIN)}",
-        f"SHORT : price <= low*1.001  {yn(p <= near_lo)} | meter <= {st.WEAK_METER} {yn(m is not None and m <= st.WEAK_METER)}"
-        f" | < open    {yn(p < chk.day_open)}",
-        trade_line(T, res),
-        "",
-        f"{'stock':<11}{'wt%':>6}{'since 09:15':>13}{'pts 5m':>9}{'pts 15m':>9}",
+    tick = lambda ok: "✅" if ok else "❌"
+    to_hi = (p / chk.day_high - 1) * 100
+    to_lo = (p / chk.day_low - 1) * 100
+    from_open = p - chk.day_open
+    d15 = sum(r.pts_15m or 0 for r in chk.stocks)
+
+    long_c = [
+        (p >= chk.day_high * st.NEAR_HIGH, f"NIFTY at its day high (within 0.1%)   now {to_hi:+.2f}% from high"),
+        (m is not None and m >= st.STRONG_METER, f"meter {st.STRONG_METER:.0f} or more   now {'n/a' if m is None else f'{m:.1f}'}"),
+        (p > chk.day_open + st.LONG_OPEN_MARGIN, f"NIFTY more than {st.LONG_OPEN_MARGIN} pts above today's open   now {from_open:+.1f}"),
     ]
+    short_c = [
+        (p <= chk.day_low * st.NEAR_LOW, f"NIFTY at its day low (within 0.1%)   now {to_lo:+.2f}% from low"),
+        (m is not None and m <= st.WEAK_METER, f"meter {st.WEAK_METER:.0f} or less   now {'n/a' if m is None else f'{m:.1f}'}"),
+        (p < chk.day_open, f"NIFTY below today's open   now {from_open:+.1f}"),
+    ]
+    head = {"STRONG": "STRONG (long setup)", "WEAK": "WEAK (short setup)"}.get(chk.label, "no signal")
+    when = ("a signal now counts as a paper entry" if T <= st.LAST_ENTRY_CHECK
+            else "information only: no new entries after 14:30")
+    lines = [
+        f"NIFTY METER {st.hhmm(T)}: {head}",
+        f"({when})",
+        "",
+        f"NIFTY now {p:.2f}   ({from_open:+.2f} vs today's open {chk.day_open:.2f})",
+        f"Today's high {chk.day_high:.2f}   low {chk.day_low:.2f}",
+        "",
+        f"METER {'n/a' if m is None else f'{m:.1f}'} out of 100",
+        "  (0 = the 10 heavyweights at their weakest of the day, 100 = at their strongest)",
+        f"  moved {d15:+.1f} in the last 15 min",
+        "",
+    ]
+    for name, conds in (("LONG needs all 3", long_c), ("SHORT needs all 3", short_c)):
+        lines.append(f"{name}: {sum(ok for ok, _ in conds)} of 3 met")
+        lines += [f"  {tick(ok)} {txt}" for ok, txt in conds]
+        lines.append("")
+    lines.append(trade_line(T, res))
+    lines += ["", "HEAVYWEIGHTS (biggest first)"]
+    table = [f"{'stock':<11}{'weight':>7}{'today':>8}{'15m effect':>12}"]
     for r in sorted(chk.stocks, key=lambda r: -r.weight):
-        lines.append(f"{r.symbol:<11}{r.weight * 100:>6.1f}{r.pct_since_open:>+12.2f}%{pts(r.pts_5m)}{pts(r.pts_15m)}")
-    lines.append(f"{'sum':<11}{'':>6}{'':>13}{pts(sum(r.pts_5m or 0 for r in chk.stocks))}"
-                 f"{pts(sum(r.pts_15m or 0 for r in chk.stocks))}")
-    return "\n".join(lines)
+        eff = "n/a" if r.pts_15m is None else f"{r.pts_15m:+.1f}"
+        table.append(f"{r.symbol:<11}{r.weight * 100:>6.0f}%{r.pct_since_open:>+7.2f}%{eff:>12}")
+    foot = ("today = % change since 09:15\n15m effect = points this stock added to the meter "
+            "in the last 15 minutes")
+    return "\n".join(lines), "\n".join(table), foot
+
+
+def format_status(chk: st.Check, res: st.DayResult) -> str:
+    """Plain-text version (replay / tests)."""
+    return "\n".join(status_parts(chk, res))
+
+
+def deliver_status(sender, chk: st.Check, res: st.DayResult) -> None:
+    """Telegram: normal wrapping text, with only the stock table in a monospace box (a whole-message
+    box scrolls sideways on a phone and cuts lines off)."""
+    if hasattr(sender, "send_status"):
+        sender.send_status("live_tracking", status_parts(chk, res))
+    else:
+        sender.send("live_tracking", format_status(chk, res))
 
 
 def format_status_fault(T: int, chk: st.Check) -> str:
@@ -263,10 +297,19 @@ class Sender:
         notify._send(f"<pre>{html.escape(text)}</pre>", topic)
 
 
+    def send_status(self, topic: str, parts: tuple) -> None:
+        import notify
+        head, table, foot = (html.escape(x) for x in parts)
+        notify._send(f"{head}\n<pre>{table}</pre>\n{foot}", topic)
+
+
 class PrintSender:
     """--replay: print what would have been sent."""
     def send(self, topic: str, text: str) -> None:
         print(f"\n--- would send [{topic}] ---\n{text}")
+
+    def send_status(self, topic: str, parts: tuple) -> None:
+        self.send(topic, "\n".join(parts))
 
 
 # ── state and log ─────────────────────────────────────────────────────────────
@@ -351,7 +394,7 @@ def replay(day: date, write_log: bool) -> int:
             print(f"  {st.hhmm(c.minute)} DATA FAULT: {', '.join(c.fault)}")
     for c in res.checks:
         if c.ok and status_due(c.minute):
-            sender.send("live_tracking", format_status(c, res))
+            deliver_status(sender, c, res)
     for a in res.alerts:
         sender.send("signals", format_alert(a))
     if res.signal:
@@ -501,16 +544,13 @@ def run_live() -> int:
                         log(f"{st.hhmm(T)} {a.check.label} sent ({a.note})")
                 if status_due(T) and T not in state["status_sent"] and not state["no_data"]:
                     try:                               # a status problem must never block alerts, entries or exits
-                        if chk is not None and chk.ok:
-                            text = format_status(chk, res)
-                        elif chk is not None:
-                            text = format_status_fault(T, chk)
-                        else:
-                            text = None
-                        if text:
+                        if chk is not None:
                             state["status_sent"].append(T)
                             save_state(state)
-                            sender.send("live_tracking", text)
+                            if chk.ok:
+                                deliver_status(sender, chk, res)
+                            else:
+                                sender.send("live_tracking", format_status_fault(T, chk))
                             log(f"{st.hhmm(T)} status sent")
                     except Exception as exc:           # noqa: BLE001
                         log(f"{st.hhmm(T)} status failed: {type(exc).__name__}: {exc}")
