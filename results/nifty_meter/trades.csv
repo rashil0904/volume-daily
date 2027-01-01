@@ -3,3 +3,4 @@ date,status,side,signal_time,entry,day_open,stop,meter,exit_time,exit_price,exit
 2026-12-29,CLOSED,SHORT,11:15,25312.45,25401.30,25382.45,8.7,15:30,25223.85,close,+88.60,
 2026-12-30,CLOSED,SHORT,11:15,25269.00,25322.30,25322.30,6.7,15:30,25149.35,close,+119.65,
 2026-12-31,CLOSED,LONG,13:15,25226.20,25111.85,25156.20,91.6,13:33,25156.20,stop,-70.00,
+2027-01-01,FILTERED,,,,,,,,,,,first signal 10:00 failed the open filter
